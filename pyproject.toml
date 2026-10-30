@@ -1,0 +1,48 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bintopsy"
+version = "2.0.0"
+description = "Binary Autopsy: static malware triage scripts built on radare2, aligned with MITRE ATT&CK"
+readme = "README.md"
+license = { text = "GPL-3.0-or-later" }
+authors = [{ name = "Ricardo J. Rodríguez" }]
+requires-python = ">=3.10"
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "License :: OSI Approved :: GNU General Public License v3 or later (GPLv3+)",
+    "Topic :: Security",
+]
+dependencies = [
+    "r2pipe>=1.8.0",
+    "capstone>=5.0.0",
+    "numpy>=1.24.0",
+    "matplotlib>=3.7.0",
+    "graphviz>=0.20.0",
+    "yara-python>=4.3.0",
+    "requests>=2.31.0",
+    "python-dotenv>=1.0.0",
+    "python-tlsh>=4.5.0",
+]
+
+[project.optional-dependencies]
+ssdeep = ["ssdeep>=3.4"]
+dendrogram = ["scipy>=1.11.0"]
+msl = ["blake3>=0.4"]
+test = ["pytest>=8.0.0", "blake3>=0.4"]
+
+[project.scripts]
+bintopsy = "bintopsy.cli:main"
+
+[tool.setuptools]
+packages = ["bintopsy"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

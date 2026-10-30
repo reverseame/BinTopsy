@@ -28,3 +28,7 @@ report/
 .DS_Store
 .idea/
 .vscode/
+
+# Packaging
+build/
+dist/

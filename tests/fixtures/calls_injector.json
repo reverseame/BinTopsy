@@ -1,0 +1,50 @@
+{
+  "metadata": {
+    "filename": "injector.exe",
+    "total_functions": 4
+  },
+  "functions": [
+    {
+      "name": "fcn.inject",
+      "addr": "0x401000",
+      "cc": 6,
+      "api_calls": [
+        {"offset": "0x401010", "instruction": "call dword [sym.imp.KERNEL32.dll_OpenProcess]", "target": "sym.imp.KERNEL32.dll_OpenProcess"},
+        {"offset": "0x401020", "instruction": "call dword [sym.imp.KERNEL32.dll_VirtualAllocEx]", "target": "sym.imp.KERNEL32.dll_VirtualAllocEx"},
+        {"offset": "0x401030", "instruction": "call dword [sym.imp.KERNEL32.dll_WriteProcessMemory]", "target": "sym.imp.KERNEL32.dll_WriteProcessMemory"},
+        {"offset": "0x401040", "instruction": "call dword [sym.imp.KERNEL32.dll_CreateRemoteThread]", "target": "sym.imp.KERNEL32.dll_CreateRemoteThread"}
+      ],
+      "internal_calls": []
+    },
+    {
+      "name": "fcn.download",
+      "addr": "0x402000",
+      "cc": 4,
+      "api_calls": [
+        {"offset": "0x402010", "instruction": "call dword [sym.imp.WININET.dll_InternetOpenA]", "target": "sym.imp.WININET.dll_InternetOpenA"},
+        {"offset": "0x402020", "instruction": "call dword [sym.imp.WININET.dll_InternetConnectA]", "target": "sym.imp.WININET.dll_InternetConnectA"},
+        {"offset": "0x402030", "instruction": "call dword [sym.imp.KERNEL32.dll_CreateFileA]", "target": "sym.imp.KERNEL32.dll_CreateFileA"},
+        {"offset": "0x402040", "instruction": "call dword [sym.imp.KERNEL32.dll_WriteFile]", "target": "sym.imp.KERNEL32.dll_WriteFile"}
+      ],
+      "internal_calls": [
+        {"offset": "0x402050", "instruction": "call fcn.inject", "target": "fcn.inject"}
+      ]
+    },
+    {
+      "name": "fcn.gui_only",
+      "addr": "0x403000",
+      "cc": 1,
+      "api_calls": [
+        {"offset": "0x403010", "instruction": "call dword [sym.imp.USER32.dll_MessageBoxA]", "target": "sym.imp.USER32.dll_MessageBoxA"}
+      ],
+      "internal_calls": []
+    },
+    {
+      "name": "fcn.leaf",
+      "addr": "0x404000",
+      "cc": 1,
+      "api_calls": [],
+      "internal_calls": []
+    }
+  ]
+}

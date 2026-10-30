@@ -1,0 +1,50 @@
+{
+  "metadata": {
+    "filename": "tiny2",
+    "total_functions": 6
+  },
+  "functions": [
+    {
+      "name": "main",
+      "addr": "0x10000047c",
+      "cc": 3,
+      "api_calls": [
+        {
+          "offset": "0x10000049c",
+          "instruction": "bl sym.imp.getenv",
+          "target": "sym.imp.getenv"
+        },
+        {
+          "offset": "0x100000530",
+          "instruction": "bl sym.imp.printf",
+          "target": "sym.imp.printf"
+        }
+      ],
+      "internal_calls": [
+        {
+          "offset": "0x100000500",
+          "instruction": "bl sym._times_three",
+          "target": "sym._times_three"
+        },
+        {
+          "offset": "0x10000054c",
+          "instruction": "bl sym._greet_count",
+          "target": "sym._greet_count"
+        }
+      ]
+    },
+    {
+      "name": "sym._greet_count",
+      "addr": "0x100000564",
+      "cc": 1,
+      "api_calls": [
+        {
+          "offset": "0x100000578",
+          "instruction": "bl sym.imp.strlen",
+          "target": "sym.imp.strlen"
+        }
+      ],
+      "internal_calls": []
+    }
+  ]
+}

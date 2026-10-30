@@ -23,6 +23,8 @@ SCRIPTS = [
     "sda-hashes.py",
     "bintopsy-cluster.py",
     "bintopsy-diff.py",
+    "bintopsy-strings.py",
+    "bintopsy-memory.py",
     "bintopsy-report.py",
 ]
 

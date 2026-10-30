@@ -1,0 +1,107 @@
+{
+  "meta": {
+    "memory": {
+      "writes": 2,
+      "exec_writes": 0,
+      "by_region": {
+        "stack": 2
+      },
+      "exec_write_targets": [],
+      "rwx_regions": []
+    },
+    "arch": "x86_64",
+    "entry": "0x140001000",
+    "granularity": "block",
+    "stop_reason": "fault: Invalid memory fetch (UC_ERR_FETCH_UNMAPPED)",
+    "steps": 2,
+    "last_pc": "0x7ff8b0005678",
+    "dataflow_edges": 0
+  },
+  "nodes": [
+    {
+      "id": "0x140001000",
+      "kind": "block",
+      "label": "svchost.exe+0x1000",
+      "addr": 5368713216,
+      "hits": 1,
+      "attrs": {
+        "instructions": [
+          {
+            "addr": 5368713216,
+            "bytes": "4883ec28",
+            "mnemonic": "sub",
+            "op_str": "rsp, 0x28",
+            "comment": ""
+          },
+          {
+            "addr": 5368713220,
+            "bytes": "ff15f60f0000",
+            "mnemonic": "call",
+            "op_str": "qword ptr [rip + 0xff6]",
+            "comment": ""
+          }
+        ]
+      }
+    },
+    {
+      "id": "api:KERNEL32.dll!CreateFileW",
+      "kind": "api",
+      "label": "KERNEL32.dll!CreateFileW",
+      "addr": 0,
+      "hits": 1,
+      "attrs": {
+        "calls": 1,
+        "category": "file"
+      }
+    },
+    {
+      "id": "0x14000100a",
+      "kind": "block",
+      "label": "svchost.exe+0x100a",
+      "addr": 5368713226,
+      "hits": 1,
+      "attrs": {
+        "instructions": [
+          {
+            "addr": 5368713226,
+            "bytes": "ff15f80f0000",
+            "mnemonic": "call",
+            "op_str": "qword ptr [rip + 0xff8]",
+            "comment": ""
+          }
+        ]
+      }
+    }
+  ],
+  "links": [
+    {
+      "source": "0x140001000",
+      "target": "api:KERNEL32.dll!CreateFileW",
+      "type": "invoke",
+      "count": 1
+    },
+    {
+      "source": "0x140001000",
+      "target": "0x14000100a",
+      "type": "call",
+      "count": 1
+    }
+  ],
+  "events": [
+    {
+      "seq": 2,
+      "kind": "api",
+      "name": "KERNEL32.dll!CreateFileW",
+      "site": "0x7ff8a0001234",
+      "category": "file",
+      "args": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "ret": 256,
+      "log": "CreateFileW(path='') -> handle"
+    }
+  ]
+}
