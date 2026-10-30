@@ -692,11 +692,15 @@ def analyze(data, iocs_data=None, verbose=False, out=sys.stdout, behavior_graph=
     api_rules = [r for r in ATTACK_RULES if not is_string_only(r)]
     str_rules = [r for r in ATTACK_RULES if is_string_only(r)]
 
-    header_fmt = "{:<25} | {:<7} | {:<5} | {:<4} | {:<4} | {:<3} | {:<3} | {:<3} | {:<5} | {:<5} | {:<3}"
-    columns = ("FUNCTION", "COMPLEX", "FILE", "NET", "PROC", "INJ", "MEM", "REG", "CRYPT", "LOADER", "AA")
-    print("-" * 110, file=out)
+    # One column per bucket: the full picture, not just the "suspicious" ones.
+    header_fmt = ("{:<25} | {:<4} | {:<4} | {:<3} | {:<4} | {:<3} | {:<3} | {:<3} | {:<3} | "
+                  "{:<4} | {:<5} | {:<3} | {:<3} | {:<3}")
+    columns = ("FUNCTION", "CC", "FILE", "NET", "PROC", "INJ", "MEM", "REG", "SVC",
+               "PERS", "CRYPT", "LDR", "AA", "GUI")
+    rule = "-" * 112
+    print(rule, file=out)
     print(header_fmt.format(*columns), file=out)
-    print("-" * 110, file=out)
+    print(rule, file=out)
 
     suspicious_funcs = 0
 
@@ -763,8 +767,8 @@ def analyze(data, iocs_data=None, verbose=False, out=sys.stdout, behavior_graph=
         print(row_prefix + header_fmt.format(
             display_name, f_cc,
             show("FILES"), show("NETWORK"), show("PROCESS"), show("INJECTION"),
-            show("MEMORY"), show("REGISTRY"), show("CRYPTO"),
-            show("LOADER"), show("ANTI_ANALYSIS"),
+            show("MEMORY"), show("REGISTRY"), show("SERVICES"), show("PERSISTENCE"),
+            show("CRYPTO"), show("LOADER"), show("ANTI_ANALYSIS"), show("GUI_USER"),
         ) + C_RESET, file=out)
         if dyn_names:
             print(f"    ↳ emulated calls: {', '.join(dyn_names[:12])}"
@@ -784,7 +788,7 @@ def analyze(data, iocs_data=None, verbose=False, out=sys.stdout, behavior_graph=
             finding["emulated_strings"] = [s for s, _ in dyn_strings]
         findings.append(finding)
 
-    print("-" * 110, file=out)
+    print(rule, file=out)
 
     # Strings nobody could be tied to a function (no --r2 in the extractor,
     # or XOR/stack-decoded): string-only rules fire once, under "<strings>".
@@ -796,7 +800,7 @@ def analyze(data, iocs_data=None, verbose=False, out=sys.stdout, behavior_graph=
             hit = technique_hits.setdefault(t["id"], {"name": t["name"], "functions": []})
             hit["functions"].append(("<strings>", t["evidence"]))
         findings.append({"function": "<strings>", "cc": 0, "buckets": {}, "techniques": unattributed})
-        print("-" * 110, file=out)
+        print(rule, file=out)
 
     # Emulated calls made from code radare2 has no function for (unpacked
     # stub, injected region, call site unknown): one "<dynamic>" scope.
@@ -813,12 +817,12 @@ def analyze(data, iocs_data=None, verbose=False, out=sys.stdout, behavior_graph=
         findings.append({"function": "<dynamic>", "cc": 0, "buckets": {}, "techniques": dyn_techniques,
                          "emulated_calls": dyn_loose, "emulated_strings": dyn_str_loose})
         suspicious_funcs += 1
-        print("-" * 110, file=out)
+        print(rule, file=out)
 
     print(f"[+] Found {suspicious_funcs} functions with interesting behavioural patterns.", file=out)
     print("    (Use --verbose to also show GUI/Other-only functions.)", file=out)
     if technique_hits:
-        print(f"[+] ATT&CK techniques with evidence: "
+        print("[+] ATT&CK techniques with evidence: "
               + ", ".join(f"{tid} (x{len(h['functions'])})"
                           for tid, h in sorted(technique_hits.items())), file=out)
     return sample_name, findings, technique_hits
@@ -855,7 +859,7 @@ def analyze_json(json_path, verbose=False, json_out=None, attack_layer=None, ioc
     if attack_layer:
         emit_attack_layer(technique_hits, attack_layer, sample_name)
         print(f"[+] ATT&CK Navigator layer written to {attack_layer}")
-        print(f"    Import at https://mitre-attack.github.io/attack-navigator/")
+        print("    Import at https://mitre-attack.github.io/attack-navigator/")
 
 
 def main(argv=None):

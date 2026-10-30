@@ -19,7 +19,6 @@ import sys
 
 import numpy as np
 import matplotlib.pyplot as plt
-from matplotlib.colors import LinearSegmentedColormap
 
 DEFAULT_OUTPUT = "entropy_heatmap.pdf"
 DEFAULT_WINDOW = 4096          # Bytes per Shannon-entropy sample.

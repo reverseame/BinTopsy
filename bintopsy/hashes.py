@@ -27,6 +27,8 @@ import argparse
 import sys
 import os
 
+from .common import log, error
+
 try:
     import ssdeep
     HAS_SSDEEP = True
@@ -38,14 +40,6 @@ try:
     HAS_TLSH = True
 except ImportError:
     HAS_TLSH = False
-
-
-def log(msg):
-    sys.stderr.write(f"[+] {msg}\n")
-
-
-def error(msg):
-    sys.stderr.write(f"[-] {msg}\n")
 
 
 def enrich(data, use_ssdeep=True, use_tlsh=True):

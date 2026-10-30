@@ -1,0 +1,50 @@
+name: tests
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+
+      # radare2 from the upstream release (Ubuntu's package lags years behind),
+      # graphviz for the CFG/call-graph tools, yara for the scanner.
+      - name: System dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends graphviz yara libfuzzy-dev build-essential
+          R2_VER=$(curl -fsSL https://api.github.com/repos/radareorg/radare2/releases/latest | sed -n 's/.*"tag_name": *"\([^"]*\)".*/\1/p')
+          curl -fsSL -o r2.deb "https://github.com/radareorg/radare2/releases/download/${R2_VER}/radare2_${R2_VER}_amd64.deb"
+          sudo dpkg -i r2.deb
+          r2 -v
+
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[test]"
+          # ssdeep builds against libfuzzy without build isolation.
+          pip install setuptools wheel cffi six
+          pip install --no-build-isolation ssdeep
+
+      - name: Lint
+        run: |
+          pip install pyflakes
+          python -m pyflakes bintopsy tests
+
+      # The radare2 msl plugins (Memory Slice input) are not packaged; the
+      # tests that need them skip here and run locally.
+      - name: Test
+        run: python -m pytest tests -v -ra

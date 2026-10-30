@@ -40,7 +40,7 @@ import os
 import sys
 from collections import defaultdict
 
-from .common import structural_distance
+from .common import structural_distance, log, error as err
 
 try:
     import tlsh
@@ -53,14 +53,6 @@ try:
     HAS_SSDEEP = True
 except ImportError:
     HAS_SSDEEP = False
-
-
-def log(msg):
-    sys.stderr.write(f"[+] {msg}\n")
-
-
-def err(msg):
-    sys.stderr.write(f"[-] {msg}\n")
 
 
 def load_functions(json_paths, metric):

@@ -240,6 +240,10 @@ python r2-call-tracer.py samples/obfuscated.bin --compact > call_trace.json
 python json-behavior-analyzer.py call_trace.json
 ```
 
+One row per function with API calls, one column per capability bucket
+(`FILE NET PROC INJ MEM REG SVC PERS CRYPT LDR AA GUI`) counting the calls
+in it, then the ATT&CK techniques the function evidences.
+
 Output highlights (colours):
 - Yellow → file + network (downloader / dropper)
 - Red → file + crypto (ransomware-like)
@@ -620,7 +624,10 @@ The suite is split in four:
   verifying outputs are well-formed.
 
 Tests that depend on `radare2`, `dot` or `yara` skip cleanly when those
-binaries are missing.
+binaries are missing. CI (`.github/workflows/tests.yml`) runs `pyflakes`
+and the suite on Python 3.10 and 3.12 with the latest radare2 release,
+Graphviz, YARA and ssdeep installed; only the Memory Slice tests (radare2
+`msl` plugins) skip there.
 
 ---
 

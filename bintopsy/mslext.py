@@ -22,7 +22,6 @@ the AEAD ciphertext).
 
 import hashlib
 import json
-import os
 import struct
 import time
 import uuid

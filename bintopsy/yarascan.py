@@ -278,7 +278,7 @@ def main(argv=None):
         sys.exit(130)
 
     print("\n" + "=" * 60)
-    print(f"[+] Finished.")
+    print("[+] Finished.")
     print(f"[+] Files Scanned: {files_scanned}")
     print(f"[+] Total Detections: {total_matches}")
 

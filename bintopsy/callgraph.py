@@ -27,21 +27,11 @@ Requirements:  pip install r2pipe graphviz
 ------------------------------------------------------------------------------
 """
 
-import r2pipe
-import sys
 import os
 import argparse
 from graphviz import Digraph
 
-from .common import r2_addr
-
-
-def log(msg):
-    sys.stderr.write(f"[+] {msg}\n")
-
-
-def error(msg):
-    sys.stderr.write(f"[-] {msg}\n")
+from .common import r2_addr, open_r2, log, die
 
 
 def safe_id(name):
@@ -82,12 +72,12 @@ def color_for_cc(cc):
     return "lightblue"
 
 
-def generate_call_graph(binary_path, output_pdf, start_func=None, max_depth=5, min_cc=0):
-    log(f"Opening {binary_path}...")
-    r2 = r2pipe.open(binary_path, flags=['-2'])
-
-    log("Analyzing binary (aaa)...")
-    r2.cmd("aaa")
+def generate_call_graph(r2, output_pdf, start_func=None, max_depth=5, min_cc=0):
+    """
+    Call graph PDF from an analysed r2 session: rooted at `start_func`
+    (name or address) to `max_depth`, or every function with cc >= `min_cc`.
+    Returns the written PDF path.
+    """
 
     log("Fetching function list...")
     all_funcs = r2.cmdj("aflj") or []
@@ -178,10 +168,10 @@ def generate_call_graph(binary_path, output_pdf, start_func=None, max_depth=5, m
     output_filename = os.path.splitext(output_pdf)[0]
     try:
         dot.render(output_filename, view=False, format='pdf', cleanup=True)
-        log(f"Saved: {output_filename}.pdf")
     except Exception as e:
-        error(f"Graphviz error: {e}")
-        sys.exit(1)
+        die(f"Graphviz error: {e}")
+    log(f"Saved: {output_filename}.pdf")
+    return f"{output_filename}.pdf"
 
 
 def main(argv=None):
@@ -199,10 +189,17 @@ def main(argv=None):
     args = parser.parse_args(argv)
 
     if not os.path.exists(args.binary):
-        error(f"File not found: {args.binary}")
-        sys.exit(1)
+        die(f"File not found: {args.binary}")
 
-    generate_call_graph(args.binary, args.output, args.start, args.depth, args.min_cc)
+    log(f"Opening {args.binary} (aaa)...")
+    try:
+        r2 = open_r2(args.binary)
+    except Exception as e:
+        die(f"radare2 could not open {args.binary}: {e}")
+    try:
+        generate_call_graph(r2, args.output, args.start, args.depth, args.min_cc)
+    finally:
+        r2.quit()
 
 
 if __name__ == "__main__":

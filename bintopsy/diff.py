@@ -35,26 +35,13 @@ import json
 import os
 import sys
 
-from .common import structural_distance
+from .common import structural_distance, error as err, GREEN, RED, YELLOW, CYAN, BOLD, RESET
 
 try:
     import tlsh
     HAS_TLSH = True
 except ImportError:
     HAS_TLSH = False
-
-
-# ANSI colors
-GREEN = "\033[92m"
-RED = "\033[91m"
-YELLOW = "\033[93m"
-CYAN = "\033[96m"
-BOLD = "\033[1m"
-RESET = "\033[0m"
-
-
-def err(msg):
-    sys.stderr.write(f"[-] {msg}\n")
 
 
 def load_json(path):

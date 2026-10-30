@@ -44,7 +44,6 @@ import argparse
 import json
 import os
 import re
-import sys
 
 from .common import open_r2, parse_int, log, warn, die, r2_addr
 

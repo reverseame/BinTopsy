@@ -27,34 +27,18 @@ Requirements:  pip install r2pipe graphviz
 ------------------------------------------------------------------------------
 """
 
-import r2pipe
 import argparse
 import sys
 import os
 import re
 
-from .common import r2_addr
+from .common import r2_addr, open_r2, log, error, die, RED, GREEN, YELLOW, CYAN, RESET
 
 try:
     import graphviz
     HAS_GRAPHVIZ = True
 except ImportError:
     HAS_GRAPHVIZ = False
-
-# --- ANSI colours ---
-RED = "\033[91m"
-GREEN = "\033[92m"
-YELLOW = "\033[93m"
-CYAN = "\033[96m"
-RESET = "\033[0m"
-
-
-def log(msg):
-    sys.stderr.write(f"[+] {msg}\n")
-
-
-def error(msg):
-    sys.stderr.write(f"[-] {msg}\n")
 
 
 def get_function_cc(r2, func_addr):
@@ -166,8 +150,7 @@ def list_imports_with_stats(r2, flag_index):
 
 def render_dot_to_pdf(dot_data, output_path):
     if not HAS_GRAPHVIZ:
-        error("Graphviz library missing.")
-        sys.exit(1)
+        die("Graphviz library missing.")
     if not dot_data or len(dot_data.strip()) < 10:
         return False
     try:
@@ -176,6 +159,71 @@ def render_dot_to_pdf(dot_data, output_path):
     except Exception as e:
         error(f"Render failed for {output_path}: {e}")
         return False
+
+
+def find_api_callers(r2, api_name, flag_index, partial=False):
+    """{function_addr: {name, cc}} for every function calling `api_name`."""
+    def name_matches(candidate):
+        if not candidate:
+            return False
+        if partial:
+            return api_name.lower() in candidate.lower()
+        return candidate.lower() == api_name.lower()
+
+    dummy_imp = {'name': api_name, 'plt': 0, 'vaddr': 0}
+
+    # Try to populate addresses from symbols / imports.
+    found = False
+    for s in (r2.cmdj('isj') or []):
+        if name_matches(s.get('name', '')):
+            dummy_imp['vaddr'] = s.get('vaddr')
+            found = True
+            break
+    if not found:
+        for i in (r2.cmdj('iij') or []):
+            if name_matches(i.get('name', '')):
+                dummy_imp['plt'] = i.get('plt')
+                dummy_imp['vaddr'] = i.get('vaddr')
+                break
+
+    parent_functions = {}
+    for caller_addr in find_import_xrefs(r2, dummy_imp, flag_index):
+        func_info = r2.cmdj(f"pdfj @ {caller_addr}")
+        if func_info and 'name' in func_info:
+            f_addr = func_info.get('addr')
+            if f_addr not in parent_functions:
+                parent_functions[f_addr] = {
+                    'name': func_info['name'],
+                    'cc': get_function_cc(r2, f_addr),
+                }
+    return parent_functions
+
+
+def graph_api_callers(r2, api_name, output_dir, partial=False, flag_index=None):
+    """One CFG PDF per function calling `api_name`. Returns the callers dict."""
+    flag_index = flag_index if flag_index is not None else build_flag_index(r2)
+    parent_functions = find_api_callers(r2, api_name, flag_index, partial)
+    if not parent_functions:
+        error(f"No code references found for '{api_name}'.")
+        return parent_functions
+
+    print(f"\n[+] Found {len(parent_functions)} unique callers for '{api_name}':")
+    print(f"{'FUNCTION NAME':<40} | COMPLEXITY (CC)")
+    print('-' * 60)
+    for info in parent_functions.values():
+        cc_color = RED if info['cc'] > 15 else GREEN
+        print(f"{info['name']:<40} | {cc_color}{info['cc']}{RESET}")
+    print('-' * 60)
+
+    os.makedirs(output_dir, exist_ok=True)
+    log(f"Generating graphs in '{output_dir}'...")
+    safe_api = re.sub(r'[^\w\-_. ]', '_', api_name)
+    for f_addr, info in parent_functions.items():
+        safe_fname = re.sub(r'[^\w\-_. ]', '_', info['name'])
+        output_name = os.path.join(output_dir, f"call_{safe_api}_in_{safe_fname}_CC{info['cc']}")
+        r2.cmd(f"s {f_addr}")
+        render_dot_to_pdf(r2.cmd("agfd"), output_name)
+    return parent_functions
 
 
 def main(argv=None):
@@ -193,90 +241,24 @@ def main(argv=None):
     args = parser.parse_args(argv)
 
     if not os.path.exists(args.binary):
-        error("File not found.")
-        sys.exit(1)
+        die("File not found.")
 
     log(f"Opening binary: {args.binary}")
     try:
-        r2 = r2pipe.open(args.binary, flags=['-2'])
-        r2.cmd('aaa')
+        r2 = open_r2(args.binary)
     except Exception as e:
-        error(f"Error initializing r2: {e}")
-        sys.exit(1)
+        die(f"Error initializing r2: {e}")
 
-    flag_index = build_flag_index(r2)
-
-    if args.list_imports:
-        list_imports_with_stats(r2, flag_index)
-        return
-
-    api_name = args.api
-    log(f"Searching for functions using: '{api_name}' "
-        f"({'partial' if args.partial else 'exact'} match)")
-
-    def name_matches(candidate):
-        if not candidate:
-            return False
-        if args.partial:
-            return api_name.lower() in candidate.lower()
-        return candidate.lower() == api_name.lower()
-
-    dummy_imp = {'name': api_name, 'plt': 0, 'vaddr': 0}
-
-    # Try to populate addresses from symbols / imports.
-    found = False
-    for s in (r2.cmdj('isj') or []):
-        if name_matches(s.get('name', '')):
-            dummy_imp['vaddr'] = s.get('vaddr')
-            found = True
-            break
-
-    if not found:
-        for i in (r2.cmdj('iij') or []):
-            if name_matches(i.get('name', '')):
-                dummy_imp['plt'] = i.get('plt')
-                dummy_imp['vaddr'] = i.get('vaddr')
-                found = True
-                break
-
-    callers = find_import_xrefs(r2, dummy_imp, flag_index)
-
-    if not callers:
-        error(f"No code references found for '{api_name}'.")
-        return
-
-    parent_functions = {}
-    for caller_addr in callers:
-        func_info = r2.cmdj(f"pdfj @ {caller_addr}")
-        if func_info and 'name' in func_info:
-            f_addr = func_info.get('addr')
-            if f_addr not in parent_functions:
-                parent_functions[f_addr] = {
-                    'name': func_info['name'],
-                    'cc': get_function_cc(r2, f_addr),
-                }
-
-    print(f"\n[+] Found {len(parent_functions)} unique callers for '{api_name}':")
-    print(f"{'FUNCTION NAME':<40} | COMPLEXITY (CC)")
-    print('-' * 60)
-    for info in parent_functions.values():
-        cc_color = RED if info['cc'] > 15 else GREEN
-        print(f"{info['name']:<40} | {cc_color}{info['cc']}{RESET}")
-    print('-' * 60)
-
-    os.makedirs(args.output, exist_ok=True)
-    log(f"Generating graphs in '{args.output}'...")
-
-    for f_addr, info in parent_functions.items():
-        safe_fname = re.sub(r'[^\w\-_. ]', '_', info['name'])
-        safe_api = re.sub(r'[^\w\-_. ]', '_', api_name)
-        output_name = os.path.join(
-            args.output,
-            f"call_{safe_api}_in_{safe_fname}_CC{info['cc']}",
-        )
-        r2.cmd(f"s {f_addr}")
-        dot_data = r2.cmd("agfd")
-        render_dot_to_pdf(dot_data, output_name)
+    try:
+        flag_index = build_flag_index(r2)
+        if args.list_imports:
+            list_imports_with_stats(r2, flag_index)
+            return
+        log(f"Searching for functions using: '{args.api}' "
+            f"({'partial' if args.partial else 'exact'} match)")
+        graph_api_callers(r2, args.api, args.output, args.partial, flag_index)
+    finally:
+        r2.quit()
 
 
 if __name__ == "__main__":

@@ -33,7 +33,6 @@ import contextlib
 import hashlib
 import json
 import os
-import sys
 import time
 
 from .common import open_r2, log, warn, die
