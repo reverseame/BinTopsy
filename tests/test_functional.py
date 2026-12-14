@@ -71,6 +71,32 @@ def test_dissector_json(repo_root, tiny_binary, tmp_path):
 
 
 @pytest.mark.skipif(not have("r2"), reason="radare2 not installed")
+def test_dissector_icfg_links_callee(tiny_binary):
+    pytest.importorskip("r2pipe")
+    from bintopsy.common import open_r2
+    from bintopsy.dissector import build_icfg
+
+    r2 = open_r2(tiny_binary)
+    try:
+        _, nodes, edges = build_icfg(r2, "main")
+        _, nodes0, _ = build_icfg(r2, "main", max_depth=0)
+    finally:
+        r2.quit()
+
+    by_kind = {}
+    for src, dst, kind in edges:
+        by_kind.setdefault(kind, set()).add((src, dst))
+    [site] = [s for s, d in by_kind["call"] if nodes[d]["func"].endswith("triple")]
+    [ret_site] = [d for s, d in by_kind["fakeret"] if s == site]
+    # triple's ret block returns to the instruction after its call in main.
+    assert any(d == ret_site and nodes[s]["func"].endswith("triple") for s, d in by_kind["ret"])
+    assert nodes[ret_site]["func"] == "main"
+    # printf/getenv stubs are not expanded; depth 0 keeps main only.
+    assert not any(n["func"].startswith("sym.imp.") for n in nodes.values())
+    assert {n["func"] for n in nodes0.values()} == {"main"}
+
+
+@pytest.mark.skipif(not have("r2"), reason="radare2 not installed")
 def test_call_tracer(repo_root, tiny_binary, tmp_path):
     out_json = tmp_path / "calls.json"
     with open(out_json, 'w') as f:

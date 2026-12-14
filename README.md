@@ -208,6 +208,18 @@ python r2-dissector.py samples/malware.exe --call-graph -od ./graphs
 python r2-dissector.py samples/malware.exe -g sym.main -od ./graphs
 ```
 
+**D. Interprocedural CFG** — basic blocks of a function and of every function
+it calls in one graph, in the style of angr-utils `plot_cfg` (radare2's `agf`
+draws one function at a time). Blocks are split after each call; edges:
+green/red = conditional taken/not taken, blue = jump or fall-through,
+black = call, grey = return, dashed grey = fake return (call site → next
+instruction). Import stubs are not expanded; `--icfg-depth N` limits how many
+calls deep it goes (`0` = the function alone). Context-insensitive: a function
+called from several sites returns to all of them.
+```bash
+python r2-dissector.py ./sample --icfg main -od ./graphs   # → graphs/icfg_main.pdf
+```
+
 ### 6. Fuzzy-hash enricher (`sda-hashes.py`)
 
 Adds TLSH and ssdeep hashes to the JSON produced by `r2-dissector.py`:
